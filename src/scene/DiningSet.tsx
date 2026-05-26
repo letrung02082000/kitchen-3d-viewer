@@ -1,7 +1,13 @@
 import { M } from './materials'
 
-// Bàn ăn theo spec: x=2.5, y=0.74, z=2.5, dài 1.8m theo X.
-// 6 ghế: 3 mỗi bên dài bàn.
+// Bàn ăn: dịch về giữa giữa cầu thang và bếp.
+// Cầu thang nhịp 2 chiếm x ≈ 1.0..2.0. Bếp cánh ngang bắt đầu x=2.95.
+// Bàn 1.8m theo X → đặt ở x=3.4 (lệch +X), z=3.0 để khỏi đụng pantry (z ≤ 1.8).
+const TABLE_CX = 3.4
+const TABLE_CZ = 3.5
+const TABLE_W = 1.6  // hơi gọn lại
+const TABLE_D = 0.85
+const TABLE_H = 0.74
 
 function Chair({
   x,
@@ -52,9 +58,8 @@ function Chair({
 }
 
 function Centerpiece() {
-  // Lọ hoa giữa bàn (x=2.5, y=0.8, z=2.5)
   return (
-    <group position={[2.5, 0.78, 2.5]}>
+    <group position={[TABLE_CX, TABLE_H + 0.04, TABLE_CZ]}>
       <mesh castShadow position={[0, 0.1, 0]} material={M.ceramic}>
         <cylinderGeometry args={[0.04, 0.05, 0.2, 20]} />
       </mesh>
@@ -70,24 +75,28 @@ function Centerpiece() {
 }
 
 export default function DiningSet() {
+  // Hợp lý cho bàn 1.6m × 0.85m → 2 ghế mỗi bên dài + 1 đầu = 4-5 ghế
+  // Vì phòng nhỏ và bị cầu thang chắn 1 bên, tôi để 4 ghế (2 bên dài).
+  const halfW = TABLE_W / 2
+  const halfD = TABLE_D / 2
   return (
     <group name="dining">
       {/* Mặt bàn */}
       <mesh
         castShadow
         receiveShadow
-        position={[2.5, 0.74, 2.5]}
+        position={[TABLE_CX, TABLE_H, TABLE_CZ]}
         material={M.oakLight}
       >
-        <boxGeometry args={[1.8, 0.04, 0.9]} />
+        <boxGeometry args={[TABLE_W, 0.04, TABLE_D]} />
       </mesh>
 
       {/* 4 chân bàn */}
       {[
-        [2.5 - 0.85, 0.36, 2.5 - 0.4],
-        [2.5 + 0.85, 0.36, 2.5 - 0.4],
-        [2.5 - 0.85, 0.36, 2.5 + 0.4],
-        [2.5 + 0.85, 0.36, 2.5 + 0.4],
+        [TABLE_CX - halfW + 0.06, (TABLE_H - 0.04) / 2, TABLE_CZ - halfD + 0.06],
+        [TABLE_CX + halfW - 0.06, (TABLE_H - 0.04) / 2, TABLE_CZ - halfD + 0.06],
+        [TABLE_CX - halfW + 0.06, (TABLE_H - 0.04) / 2, TABLE_CZ + halfD - 0.06],
+        [TABLE_CX + halfW - 0.06, (TABLE_H - 0.04) / 2, TABLE_CZ + halfD - 0.06],
       ].map((p, i) => (
         <mesh
           key={i}
@@ -95,18 +104,16 @@ export default function DiningSet() {
           position={p as [number, number, number]}
           material={M.oakDark}
         >
-          <boxGeometry args={[0.08, 0.72, 0.08]} />
+          <boxGeometry args={[0.08, TABLE_H - 0.04, 0.08]} />
         </mesh>
       ))}
 
-      {/* 3 ghế phía z=1.95 — quay 0° (lưng ở phía -z, nhìn vào +z, vào bàn) */}
-      {[1.9, 2.5, 3.1].map((x) => (
-        <Chair key={`a-${x}`} x={x} z={1.95} rotationY={0} />
+      {/* 4 ghế: 2 mỗi bên dài */}
+      {[-0.4, 0.4].map((dx) => (
+        <Chair key={`a-${dx}`} x={TABLE_CX + dx} z={TABLE_CZ - halfD - 0.27} rotationY={0} />
       ))}
-
-      {/* 3 ghế phía z=3.05 — quay 180° */}
-      {[1.9, 2.5, 3.1].map((x) => (
-        <Chair key={`b-${x}`} x={x} z={3.05} rotationY={Math.PI} />
+      {[-0.4, 0.4].map((dx) => (
+        <Chair key={`b-${dx}`} x={TABLE_CX + dx} z={TABLE_CZ + halfD + 0.27} rotationY={Math.PI} />
       ))}
 
       <Centerpiece />

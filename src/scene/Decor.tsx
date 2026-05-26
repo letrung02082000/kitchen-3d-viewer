@@ -13,7 +13,7 @@ export default function Decor({ visible = true }: { visible?: boolean }) {
 
 function Monstera() {
   return (
-    <group position={[1.4, 0, 1.5]}>
+    <group position={[4.2, 0, 4.5]}>
       {/* Chậu — chuyển ra phía trước cầu thang chút để không xuyên cầu thang */}
       <mesh castShadow receiveShadow position={[0, 0.2, 0]} material={M.oakLight}>
         <cylinderGeometry args={[0.2, 0.18, 0.4, 24]} />

@@ -1,14 +1,22 @@
 import { M } from './materials'
 
-// Bếp chữ L theo spec (toạ độ tuyệt đối, gốc ở góc phòng):
-// - Cánh ngang: tủ dưới + mặt bếp + backsplash, x = 1.5..4.7, z = 0..0.6
-// - Pantry cao: x = 4.7..5.0 (sát tường phải), z = 0.6..2.4 (cao 2.4m)
-// - Kệ gỗ trên: dài 3.0m, sát tường sau, y = 1.7m
+// Bố cục mới (toạ độ tuyệt đối, gốc ở góc phòng):
+// - PANTRY (sát sofa): x ∈ [2.65, 2.95], z ∈ [0, 1.8], cao 2.4m
+// - CÁNH NGANG (sau pantry): x ∈ [2.95, 5.0], z ∈ [0, 0.6], tủ dưới + mặt đá + backsplash
+// - CÁNH NGẮN dọc tường phải: x ∈ [4.4, 5.0], z ∈ [0.6, 2.4], tủ dưới + mặt đá
+// - BẾP NẤU ở GÓC L: tại (x ≈ 4.7, z ≈ 0.3) — đỉnh chữ L
+// - HOOD: treo trên bếp nấu
 
-const BASE_H = 0.85
-const BASE_D = 0.6
-const COUNTER_T = 0.04
-const BACKSPLASH_H = 1.4
+const BH = 0.85       // base cabinet height
+const BD = 0.6        // base cabinet depth
+const CT = 0.04       // countertop thickness
+const BSH = 1.4       // backsplash height
+
+// === MỐC ===
+const PANTRY = { x0: 2.65, x1: 2.95, z0: 0, z1: 1.8, h: 2.4 }
+const LONG_RUN = { x0: 2.95, x1: 5.0, z0: 0, z1: BD }
+const SHORT_RUN = { x0: 5.0 - BD, x1: 5.0, z0: BD, z1: 2.4 }
+const CORNER = { x: 4.7, z: 0.3 } // góc L — đỉnh
 
 function Cooktop({ x, y, z }: { x: number; y: number; z: number }) {
   return (
@@ -38,16 +46,13 @@ function Cooktop({ x, y, z }: { x: number; y: number; z: number }) {
 function Sink({ x, z }: { x: number; z: number }) {
   return (
     <group position={[x, 0, z]}>
-      {/* Khoang inox chìm xuống */}
-      <mesh position={[0, BASE_H - 0.08, 0]} material={M.stainless} castShadow receiveShadow>
-        <boxGeometry args={[0.8, 0.2, 0.5]} />
+      <mesh position={[0, BH - 0.08, 0]} material={M.stainless} castShadow receiveShadow>
+        <boxGeometry args={[0.7, 0.2, 0.45]} />
       </mesh>
-      {/* Khoét đen */}
-      <mesh position={[0, BASE_H - 0.07, 0]} material={M.cooktop}>
-        <boxGeometry args={[0.78, 0.18, 0.48]} />
+      <mesh position={[0, BH - 0.07, 0]} material={M.cooktop}>
+        <boxGeometry args={[0.68, 0.18, 0.43]} />
       </mesh>
-      {/* Vòi inox */}
-      <group position={[0, BASE_H + COUNTER_T + 0.005, -0.2]}>
+      <group position={[0, BH + CT + 0.005, -0.18]}>
         <mesh material={M.stainless} castShadow>
           <cylinderGeometry args={[0.02, 0.025, 0.05, 16]} />
         </mesh>
@@ -68,17 +73,14 @@ function Sink({ x, z }: { x: number; z: number }) {
 }
 
 function ShelfDecor({ x, y, z }: { x: number; y: number; z: number }) {
-  // 2 lọ gốm + khung tranh + chậu cây nhỏ
   return (
     <group position={[x, y, z]}>
-      {/* 2 lọ gốm trắng */}
-      <mesh castShadow position={[-1.0, 0.075, 0]} material={M.ceramic}>
+      <mesh castShadow position={[-0.8, 0.075, 0]} material={M.ceramic}>
         <cylinderGeometry args={[0.04, 0.04, 0.15, 24]} />
       </mesh>
-      <mesh castShadow position={[-0.75, 0.06, 0.02]} material={M.ceramic}>
+      <mesh castShadow position={[-0.55, 0.06, 0.02]} material={M.ceramic}>
         <cylinderGeometry args={[0.05, 0.05, 0.12, 24]} />
       </mesh>
-      {/* Khung tranh */}
       <group position={[0, 0.12, -0.05]} rotation={[0, -0.12, 0]}>
         <mesh castShadow material={M.frame}>
           <boxGeometry args={[0.15, 0.2, 0.01]} />
@@ -87,8 +89,7 @@ function ShelfDecor({ x, y, z }: { x: number; y: number; z: number }) {
           <boxGeometry args={[0.12, 0.17, 0.002]} />
         </mesh>
       </group>
-      {/* Chậu cây */}
-      <group position={[1.0, 0, 0]}>
+      <group position={[0.7, 0, 0]}>
         <mesh castShadow position={[0, 0.06, 0]} material={M.oakDark}>
           <boxGeometry args={[0.12, 0.12, 0.12]} />
         </mesh>
@@ -104,99 +105,155 @@ function ShelfDecor({ x, y, z }: { x: number; y: number; z: number }) {
 }
 
 export default function KitchenL() {
-  // === CÁNH NGANG (tủ dưới + mặt bếp + backsplash) ===
-  // x ∈ [1.5, 4.7], z ∈ [0, 0.6]
-  const longRunCx = (1.5 + 4.7) / 2  // 3.1
-  const longRunCz = BASE_D / 2        // 0.3
-  const longRunW = 4.7 - 1.5          // 3.2
+  const lrCx = (LONG_RUN.x0 + LONG_RUN.x1) / 2
+  const lrW = LONG_RUN.x1 - LONG_RUN.x0
+  const lrCz = (LONG_RUN.z0 + LONG_RUN.z1) / 2
+
+  const srCx = (SHORT_RUN.x0 + SHORT_RUN.x1) / 2
+  const srCz = (SHORT_RUN.z0 + SHORT_RUN.z1) / 2
+  const srD = SHORT_RUN.z1 - SHORT_RUN.z0
 
   return (
     <group name="kitchen-l">
-      {/* Tủ dưới cánh ngang */}
+      {/* ====== PANTRY (sát sofa) ====== */}
       <mesh
         castShadow
         receiveShadow
-        position={[longRunCx, BASE_H / 2, longRunCz]}
+        position={[(PANTRY.x0 + PANTRY.x1) / 2, PANTRY.h / 2, (PANTRY.z0 + PANTRY.z1) / 2]}
         material={M.cabinet}
       >
-        <boxGeometry args={[longRunW, BASE_H, BASE_D]} />
+        <boxGeometry args={[PANTRY.x1 - PANTRY.x0, PANTRY.h, PANTRY.z1 - PANTRY.z0]} />
       </mesh>
-
-      {/* Đường line chia 4 module */}
-      {[1.5 + 0.8, 1.5 + 1.6, 1.5 + 2.4].map((x, i) => (
-        <mesh key={i} position={[x, BASE_H / 2, BASE_D + 0.001]} material={M.gap}>
-          <boxGeometry args={[0.006, BASE_H - 0.04, 0.005]} />
+      {/* 2 line ngang chia 3 ngăn pantry — trên mặt +Z (về giữa phòng) */}
+      {[PANTRY.h / 3, (2 * PANTRY.h) / 3].map((y, i) => (
+        <mesh
+          key={i}
+          position={[(PANTRY.x0 + PANTRY.x1) / 2, y, PANTRY.z1 + 0.001]}
+          material={M.gap}
+        >
+          <boxGeometry args={[PANTRY.x1 - PANTRY.x0 - 0.02, 0.008, 0.005]} />
         </mesh>
       ))}
 
-      {/* Mặt bếp đá nung kết — phủ cánh ngang */}
+      {/* ====== CÁNH NGANG: tủ dưới ====== */}
       <mesh
         castShadow
         receiveShadow
-        position={[longRunCx, BASE_H + COUNTER_T / 2, longRunCz]}
+        position={[lrCx, BH / 2, lrCz]}
+        material={M.cabinet}
+      >
+        <boxGeometry args={[lrW, BH, BD]} />
+      </mesh>
+      {/* Line dọc chia module */}
+      {Array.from({ length: 3 }).map((_, i) => {
+        const x = LONG_RUN.x0 + (i + 1) * (lrW / 4)
+        return (
+          <mesh key={i} position={[x, BH / 2, BD + 0.001]} material={M.gap}>
+            <boxGeometry args={[0.006, BH - 0.04, 0.005]} />
+          </mesh>
+        )
+      })}
+
+      {/* Mặt đá cánh ngang */}
+      <mesh
+        castShadow
+        receiveShadow
+        position={[lrCx, BH + CT / 2, lrCz]}
         material={M.countertop}
       >
-        <boxGeometry args={[longRunW, COUNTER_T, BASE_D + 0.02]} />
+        <boxGeometry args={[lrW, CT, BD + 0.02]} />
       </mesh>
 
-      {/* Backsplash — dán lên tường sau, cao 1.4m từ mặt bếp */}
+      {/* Backsplash cánh ngang */}
       <mesh
-        position={[longRunCx, BASE_H + COUNTER_T + BACKSPLASH_H / 2, 0.008]}
+        position={[lrCx, BH + CT + BSH / 2, 0.008]}
         material={M.countertop}
         receiveShadow
       >
-        <boxGeometry args={[longRunW, BACKSPLASH_H, 0.015]} />
+        <boxGeometry args={[lrW, BSH, 0.015]} />
       </mesh>
 
-      {/* Bếp nấu — giữa cánh ngang (x=2.8, theo spec) */}
-      <Cooktop x={2.8} y={BASE_H + COUNTER_T + 0.011} z={0.3} />
-
-      {/* Máy hút mùi — treo y=1.6, ngay trên bếp */}
+      {/* ====== CÁNH NGẮN: tủ dưới dọc tường phải ====== */}
       <mesh
         castShadow
-        position={[2.8, 1.6, 0.3]}
+        receiveShadow
+        position={[srCx, BH / 2, srCz]}
+        material={M.cabinet}
+      >
+        <boxGeometry args={[BD, BH, srD]} />
+      </mesh>
+      {/* Line dọc */}
+      {Array.from({ length: 2 }).map((_, i) => {
+        const z = SHORT_RUN.z0 + (i + 1) * (srD / 3)
+        return (
+          <mesh key={i} position={[SHORT_RUN.x0 - 0.001, BH / 2, z]} material={M.gap}>
+            <boxGeometry args={[0.005, BH - 0.04, 0.006]} />
+          </mesh>
+        )
+      })}
+
+      {/* Mặt đá cánh ngắn */}
+      <mesh
+        castShadow
+        receiveShadow
+        position={[srCx, BH + CT / 2, srCz]}
+        material={M.countertop}
+      >
+        <boxGeometry args={[BD + 0.02, CT, srD]} />
+      </mesh>
+
+      {/* Backsplash cánh ngắn — dán tường phải (x=5) */}
+      <mesh
+        position={[5 - 0.008, BH + CT + BSH / 2, srCz]}
+        rotation={[0, Math.PI / 2, 0]}
+        material={M.countertop}
+        receiveShadow
+      >
+        <boxGeometry args={[srD, BSH, 0.015]} />
+      </mesh>
+
+      {/* ====== BẾP NẤU ở GÓC L ====== */}
+      <Cooktop x={CORNER.x} y={BH + CT + 0.011} z={CORNER.z} />
+
+      {/* HOOD — treo trên bếp nấu */}
+      <mesh
+        castShadow
+        position={[CORNER.x, 1.6, CORNER.z]}
         material={M.cabinet}
       >
         <boxGeometry args={[0.9, 0.4, 0.5]} />
       </mesh>
-
-      {/* Chậu rửa — x=3.8, z=0.3 theo spec */}
-      <Sink x={3.8} z={0.3} />
-
-      {/* === PANTRY tủ cao (cánh ngắn của chữ L) === */}
-      {/* x ∈ [4.7, 5.0], z ∈ [0.6, 2.4], cao 2.4m */}
-      <mesh
-        castShadow
-        receiveShadow
-        position={[(4.7 + 5.0) / 2, 2.4 / 2, (0.6 + 2.4) / 2]}
-        material={M.cabinet}
-      >
-        <boxGeometry args={[0.3, 2.4, 1.8]} />
+      {/* Ống chimney lên trần */}
+      <mesh position={[CORNER.x, 2.15, CORNER.z - 0.1]} material={M.cabinet}>
+        <boxGeometry args={[0.4, 0.7, 0.3]} />
       </mesh>
-      {/* 2 đường ngang chia 3 ngăn pantry */}
-      {[0.8, 1.6].map((y, i) => (
-        <mesh
-          key={i}
-          position={[4.7 - 0.002, y, (0.6 + 2.4) / 2]}
-          material={M.gap}
-        >
-          <boxGeometry args={[0.005, 0.008, 1.7]} />
-        </mesh>
-      ))}
 
-      {/* === KỆ GỖ TRÊN (thay tủ bếp trên) === */}
-      {/* Dài 3.0m, sát tường sau, y=1.7m */}
+      {/* CHẬU RỬA — đặt trên cánh ngắn (z=1.0) hoặc cánh ngang (x=3.5)
+          Chọn cánh ngang phía cuối, gần phòng khách dễ rửa: x=3.5, z=0.3 */}
+      <Sink x={3.5} z={0.3} />
+
+      {/* ====== KỆ GỖ TRÊN ====== */}
+      {/* Sát tường sau, trên cánh ngang */}
       <mesh
         castShadow
         receiveShadow
-        position={[longRunCx, 1.7, 0.125]}
+        position={[lrCx, 1.75, 0.125]}
         material={M.oakLight}
       >
-        <boxGeometry args={[3.0, 0.03, 0.25]} />
+        <boxGeometry args={[lrW - 0.1, 0.03, 0.25]} />
       </mesh>
+      <ShelfDecor x={lrCx} y={1.77} z={0.125} />
 
-      {/* Decor trên kệ */}
-      <ShelfDecor x={longRunCx} y={1.72} z={0.125} />
+      {/* Kệ gỗ trên cánh ngắn (sát tường phải) */}
+      <mesh
+        castShadow
+        receiveShadow
+        position={[5 - 0.125, 1.75, srCz]}
+        rotation={[0, Math.PI / 2, 0]}
+        material={M.oakLight}
+      >
+        <boxGeometry args={[srD - 0.4, 0.03, 0.25]} />
+      </mesh>
     </group>
   )
 }

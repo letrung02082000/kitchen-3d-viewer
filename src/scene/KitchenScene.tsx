@@ -1,18 +1,6 @@
 import { Canvas, useThree } from '@react-three/fiber'
-import {
-  OrbitControls,
-  ContactShadows,
-  SoftShadows,
-  Grid,
-  Environment,
-} from '@react-three/drei'
-import {
-  EffectComposer,
-  SMAA,
-  Vignette,
-  N8AO,
-  Bloom,
-} from '@react-three/postprocessing'
+import { OrbitControls, ContactShadows, Grid } from '@react-three/drei'
+import { EffectComposer, SMAA, Vignette } from '@react-three/postprocessing'
 import { useSceneTextures } from './useSceneTextures'
 import { useEffect, useImperativeHandle, forwardRef, useRef } from 'react'
 import * as THREE from 'three'
@@ -89,7 +77,6 @@ const CameraDriver = forwardRef<SceneHandle>(function CameraDriver(_, ref) {
   )
 })
 
-// Wrapper component để hook chạy bên trong <Canvas>
 function TextureBinder() {
   useSceneTextures()
   return null
@@ -182,19 +169,12 @@ const KitchenScene = forwardRef<SceneHandle, Props>(function KitchenScene(
       <color attach="background" args={[nightMode ? '#0c0f14' : '#e9ecef']} />
       <fog attach="fog" args={[nightMode ? '#0c0f14' : '#e9ecef', 18, 40]} />
 
-      <SoftShadows size={28} samples={16} focus={0.4} />
 
-      {/* HDR environment local — chỉ dùng làm IBL, không hiển thị background */}
-      <Environment
-        files="/hdr/studio_small.hdr"
-        background={false}
-        environmentIntensity={nightMode ? 0.18 : 0.55}
-      />
       <hemisphereLight
         args={[
           nightMode ? '#3a4a66' : '#fff4e0',
           nightMode ? '#0a0c10' : '#a89888',
-          nightMode ? 0.15 : 0.25,
+          nightMode ? 0.22 : 0.6,
         ]}
       />
 
@@ -236,9 +216,7 @@ const KitchenScene = forwardRef<SceneHandle, Props>(function KitchenScene(
       <WireframeApplier enabled={wireframe} />
       <ClickPicker onObjectClick={onObjectClick} />
 
-      <EffectComposer multisampling={0}>
-        <N8AO aoRadius={0.5} intensity={1.2} distanceFalloff={0.4} />
-        <Bloom intensity={0.18} luminanceThreshold={0.85} luminanceSmoothing={0.4} mipmapBlur />
+      <EffectComposer multisampling={4}>
         <SMAA />
         <Vignette eskil={false} offset={0.2} darkness={nightMode ? 0.7 : 0.45} />
       </EffectComposer>
